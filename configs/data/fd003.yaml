@@ -9,6 +9,9 @@ n_clusters: 1
 batch_size: 32
 epochs: 30
 t_max: 30
+ema_decay: 0.99
+eta_min: 1.0e-5
+proxy_mass_smoothing: 0.0
 lr: 2e-4
 weight_decay: 1e-4
 d_model: 64

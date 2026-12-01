@@ -42,6 +42,8 @@ outputs/
 multirun/
 .hydra/
 scratch/
+isolated_experiments/
+final_ablation_v2/
 results_backup.zip
 *.pth
 *.pt

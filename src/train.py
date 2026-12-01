@@ -35,6 +35,7 @@ def _normalize_cli_args(argv: List[str]) -> List[str]:
         "--lambda_order": "trainer.lambda_order",
         "--ldl_sigma_ratio": "trainer.ldl_sigma_ratio",
         "--proxy_active_threshold": "trainer.proxy_active_threshold",
+        "--proxy_mass_smoothing": "trainer.proxy_mass_smoothing",
         "--use_proxy_1k": "trainer.use_proxy_1k",
         "--norm_mode": "trainer.norm_mode",
         "--use_validation": "trainer.use_validation",
@@ -192,6 +193,7 @@ def _run_without_hydra(normalized_argv: List[str]) -> None:
         "trainer.lambda_order": "lambda_order",
         "trainer.ldl_sigma_ratio": "ldl_sigma_ratio",
         "trainer.proxy_active_threshold": "proxy_active_threshold",
+        "trainer.proxy_mass_smoothing": "proxy_mass_smoothing",
         "trainer.val_split": "val_split",
     }
     for k, target in float_map.items():
@@ -276,7 +278,11 @@ try:
             if cfg.trainer.get("t_max", None) is not None
             else int(cfg.data.get("t_max", run_cfg["epochs"]))
         )
-        run_cfg["eta_min"] = float(cfg.trainer.get("eta_min", 1e-5))
+        run_cfg["eta_min"] = (
+            float(cfg.trainer.eta_min)
+            if cfg.trainer.get("eta_min", None) is not None
+            else float(cfg.data.get("eta_min", default_base["eta_min"]))
+        )
         run_cfg["grad_clip_norm"] = float(cfg.trainer.get("grad_clip_norm", 1.0))
         run_cfg["lr"] = float(cfg.data.lr)
         run_cfg["weight_decay"] = float(cfg.data.weight_decay)
@@ -294,9 +300,14 @@ try:
         run_cfg["n_layers_per_scale"] = int(cfg.model.get("n_layers_per_scale", 2))
         run_cfg["proxy_margin"] = float(cfg.model.get("proxy_margin", 10.0))
         run_cfg["sensor_pool"] = str(cfg.model.sensor_pool)
-        run_cfg["ema_decay"] = float(cfg.trainer.ema_decay)
+        run_cfg["ema_decay"] = float(cfg.data.get("ema_decay", cfg.trainer.ema_decay))
         run_cfg["ldl_sigma_ratio"] = float(cfg.trainer.get("ldl_sigma_ratio", 0.5))
         run_cfg["proxy_active_threshold"] = float(cfg.trainer.get("proxy_active_threshold", 0.35))
+        run_cfg["proxy_mass_smoothing"] = (
+            float(cfg.trainer.proxy_mass_smoothing)
+            if cfg.trainer.get("proxy_mass_smoothing", None) is not None
+            else float(cfg.data.get("proxy_mass_smoothing", default_base["proxy_mass_smoothing"]))
+        )
         run_cfg["use_validation"] = bool(cfg.trainer.use_validation)
         run_cfg["val_split"] = float(cfg.trainer.val_split)
         run_cfg["val_select_mode"] = str(cfg.trainer.get("val_select_mode", "median_raw"))

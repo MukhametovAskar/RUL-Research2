@@ -122,8 +122,17 @@ class ProxySREncoder(nn.Module):
             self.proxies = None
             self.res_head = None
             self.reg_head = nn.Linear(emb_dim, 1)
+        elif self.head_type == "mlp":
+            self.proxies = None
+            self.res_head = None
+            self.reg_head = nn.Sequential(
+                nn.Linear(emb_dim, emb_dim // 2),
+                nn.GELU(),
+                nn.Dropout(0.2),
+                nn.Linear(emb_dim // 2, 1),
+            )
         else:
-            raise ValueError(f"Unsupported head_type '{self.head_type}'. Expected 'proxy' or 'linear'.")
+            raise ValueError(f"Unsupported head_type '{self.head_type}'. Expected 'proxy', 'linear', or 'mlp'.")
 
     def forward(
         self, x: torch.Tensor
@@ -166,7 +175,7 @@ class ProxySREncoder(nn.Module):
 
             return pred_rul, log_weights, emb_norm, proxies_norm
 
-        elif self.head_type == "linear":
+        elif self.head_type in ("linear", "mlp"):
             pred_rul = self.reg_head(raw_emb).squeeze(-1)
             emb_norm = F.normalize(raw_emb, p=2, dim=1)
             return pred_rul, None, emb_norm, None

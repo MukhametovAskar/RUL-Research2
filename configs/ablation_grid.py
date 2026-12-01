@@ -1,16 +1,19 @@
 from copy import deepcopy
 from typing import Any, Dict, List
 
-from .base_config import get_dataset_config
+from configs.base_config import get_dataset_config
 
 ABLATION_GRID: Dict[str, Dict[str, Any]] = {
     "00_full_model": {
-        "block": "A. Full Model",
-        "title": "Full Proposed Model",
+        "block": "A. Proposed Architecture",
+        "title": "Full Proposed Model (Ours)",
         "latex_name": r"\textbf{Full Proposed Model (Ours)}",
         "description": (
             "STAREncoder + Spherical Proxy-Head + LDL (KL-Loss) + Cosine Gram Order "
-            "+ Decoupled Residual Head + Proxy-Centric 1/K Loss + Regime-Specific Norm (FD002/FD004)."
+            "+ Decoupled Residual Head + Regime-Conditional 1/K Loss (smoothing=3.0 on multi-regime FD002/FD004, "
+            "exact 0.0 on single-regime FD001/FD003) + Regime-Specific Norm (FD002/FD004) "
+            "+ LR Plateau Stabilization (T_max=9, eta_min=1e-6 on FD002/FD004; T_max=30, eta_min=1e-5 on FD001/FD003) "
+            "+ Standard EMA (0.99)."
         ),
         "overrides": {},
     },
@@ -37,7 +40,7 @@ ABLATION_GRID: Dict[str, Dict[str, Any]] = {
         "latex_name": r"Linear Head + Balanced MSE ($1/K$)",
         "description": (
             "Прямой линейный регрессор Linear -> RUL без прокси, обучаемый со сбалансированным "
-            "по сетке 1/K MSE-лоссом."
+            "по корзинам 1/K MSE-лоссом (regime-conditional smoothing: 3.0 на FD002/FD004, 0.0 на FD001/FD003)."
         ),
         "overrides": {
             "head_type": "linear",
@@ -108,19 +111,53 @@ ABLATION_GRID: Dict[str, Dict[str, Any]] = {
         "only_datasets": ["FD002", "FD004"],
         "duplicate_from": "00_full_model",
     },
+    "08_mlp_head_standard_mse": {
+        "block": "B. Baselines",
+        "title": "MLP Head + Standard MSE (1/B)",
+        "latex_name": r"MLP Head + Standard MSE ($1/B$)",
+        "description": (
+            "Замена Proxy-Head на глубокую полносвязную сеть (MLP: Linear(d, d//2) -> GELU -> Dropout(0.2) -> Linear(d//2, 1)) "
+            "с обучением на стандартном MSE по батчу (1/B)."
+        ),
+        "overrides": {
+            "head_type": "mlp",
+            "use_residual": False,
+            "use_proxy_1k": False,
+            "mse_weight": 1.0,
+            "kl_weight": 0.0,
+            "lambda_order": 0.0,
+        },
+    },
 }
 
 ALL_PRESETS: Dict[str, Dict[str, Any]] = dict(ABLATION_GRID)
 
 SHORT_EXP_ALIASES: Dict[str, str] = {
+    "00": "00_full_model",
     "00_full_model": "00_full_model",
+    "01": "01_linear_head_standard_mse",
     "01_linear_mse_1b": "01_linear_head_standard_mse",
+    "01_linear_head_standard_mse": "01_linear_head_standard_mse",
+    "02": "02_linear_head_balanced_mse_1k",
     "02_linear_balanced_1k": "02_linear_head_balanced_mse_1k",
+    "02_linear_head_balanced_mse_1k": "02_linear_head_balanced_mse_1k",
+    "03": "03_wo_ldl_kl_loss",
     "03_wo_ldl_kl": "03_wo_ldl_kl_loss",
+    "03_wo_ldl_kl_loss": "03_wo_ldl_kl_loss",
+    "04": "04_wo_proxy_1k_aggregation",
     "04_wo_proxy_1k": "04_wo_proxy_1k_aggregation",
+    "04_wo_proxy_1k_aggregation": "04_wo_proxy_1k_aggregation",
+    "05": "05_wo_residual_proxy_head",
     "05_wo_residual_head": "05_wo_residual_proxy_head",
+    "05_wo_residual_proxy_head": "05_wo_residual_proxy_head",
+    "06": "06_wo_cosine_gram_regularizer",
     "06_wo_gram_order": "06_wo_cosine_gram_regularizer",
+    "06_wo_cosine_gram_regularizer": "06_wo_cosine_gram_regularizer",
+    "07": "07_wo_regime_normalization",
     "07_wo_regime_normalization": "07_wo_regime_normalization",
+    "08": "08_mlp_head_standard_mse",
+    "08_mlp_mse_1b": "08_mlp_head_standard_mse",
+    "08_mlp_head_standard_mse": "08_mlp_head_standard_mse",
 }
 
 
@@ -142,7 +179,6 @@ def resolve_experiment_names(exp_queries: List[str]) -> List[str]:
                 resolved.append(q)
             continue
 
-        # Поддержка цифр '0', '1' .. '7' и префиксов '00'..'07'
         q_prefix = q[:2] if len(q) >= 2 and q[:2].isdigit() else (f"0{q}" if len(q) == 1 and q.isdigit() else q)
         matches = [
             name

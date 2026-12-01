@@ -415,13 +415,22 @@ def train_and_evaluate_single_run(
                 epoch_kl += loss_kl.item()
                 epoch_order += loss_order.item()
 
-            scheduler.step()
+            if (epoch + 1) <= t_max:
+                scheduler.step()
 
             avg_loss = epoch_loss / len(train_loader)
             avg_order = epoch_order / len(train_loader)
             avg_mse_loss = epoch_mse_loss / len(train_loader)
             avg_mse_proxy = epoch_mse_proxy / len(train_loader)
             avg_kl = epoch_kl / len(train_loader)
+
+            loss_div_thresh = 50000.0 if cfg.get("head_type", "proxy") in ("linear", "mlp") else 1000.0
+            if not np.isfinite(avg_loss) or avg_loss > loss_div_thresh:
+                print(
+                    f"[EARLY STOP - DIVERGENCE] Epoch {epoch + 1}: avg_loss={avg_loss} is NaN/Inf or > {loss_div_thresh}. Breaking loop!",
+                    flush=True,
+                )
+                break
 
             w_mse = float(cfg.get("mse_weight", 0.05))
             w_kl = float(cfg.get("kl_weight", 1.0))
@@ -630,10 +639,12 @@ def train_and_evaluate_single_run(
             if val_smooth3_best_epoch is not None and val_smooth3_rmse is not None
             else ""
         )
+        val_rmse_str = f"{best_val_rmse:.2f}" if best_val_rmse is not None else "N/A"
+        val_score_str = f"{best_val_score:.2f}" if best_val_score is not None else "N/A"
         print(
             f"\n[VALIDATION 85/15 DONE | {exp_name} | {dataset_name} | seed={seed}]\n"
             f"   -> BEST VAL EPOCH (Min): Epoch {best_epoch:02d}/{cfg['epochs']} | "
-            f"Min Val RMSE: {best_val_rmse:.2f} | Val S-Score: {best_val_score:.2f}{smooth_str}"
+            f"Min Val RMSE: {val_rmse_str} | Val S-Score: {val_score_str}{smooth_str}"
         )
     else:
         print(f"\n[100% TRAIN DONE | {exp_name} | {dataset_name} | seed={seed}]")

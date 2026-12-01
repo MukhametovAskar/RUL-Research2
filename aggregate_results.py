@@ -2,7 +2,12 @@ import argparse
 import csv
 import json
 import os
+import sys
 from typing import Any, Dict, List, Optional, Tuple
+
+_curr_dir = os.path.dirname(os.path.abspath(__file__))
+if _curr_dir not in sys.path:
+    sys.path.insert(0, _curr_dir)
 
 import numpy as np
 

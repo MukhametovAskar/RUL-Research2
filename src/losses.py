@@ -17,6 +17,7 @@ class HybridProxyLoss(nn.Module):
         lambda_order: float = 0.5,
         ldl_sigma_ratio: float = 0.5,
         proxy_active_threshold: float = 0.35,
+        proxy_mass_smoothing: float = 3.0,
         use_proxy_1k: bool = True,
         use_residual: bool = True,
         head_type: str = "proxy",
@@ -30,6 +31,7 @@ class HybridProxyLoss(nn.Module):
         self.lambda_order = lambda_order
         self.ldl_sigma_ratio = ldl_sigma_ratio
         self.proxy_active_threshold = proxy_active_threshold
+        self.proxy_mass_smoothing = float(proxy_mass_smoothing)
         self.use_proxy_1k = use_proxy_1k
         self.use_residual = use_residual
         self.head_type = head_type
@@ -58,7 +60,8 @@ class HybridProxyLoss(nn.Module):
         active: torch.Tensor,
     ) -> torch.Tensor:
         if self.use_proxy_1k and active.any():
-            return ((target_probs[:, active] * per_sample_loss.unsqueeze(1)).sum(dim=0) / proxy_mass[active]).mean()
+            denom = proxy_mass[active] + self.proxy_mass_smoothing
+            return ((target_probs[:, active] * per_sample_loss.unsqueeze(1)).sum(dim=0) / denom).mean()
         return per_sample_loss.mean()
 
     def forward(
@@ -70,7 +73,6 @@ class HybridProxyLoss(nn.Module):
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         target_probs = self.get_target_probs(true_rul)
         proxy_mass = target_probs.sum(dim=0)
-        # Invariant (AGENTS.md): active = proxy_mass > 0.35 (configurable via proxy_active_threshold)
         active = proxy_mass > self.proxy_active_threshold
 
         mse_pred_per_sample = (pred_rul - true_rul) ** 2
@@ -123,6 +125,7 @@ def build_criterion(cfg: dict, model: nn.Module) -> HybridProxyLoss:
         lambda_order=cfg.get("lambda_order", 0.5),
         ldl_sigma_ratio=cfg.get("ldl_sigma_ratio", 0.5),
         proxy_active_threshold=cfg.get("proxy_active_threshold", 0.35),
+        proxy_mass_smoothing=float(cfg.get("proxy_mass_smoothing", 3.0)),
         use_proxy_1k=cfg.get("use_proxy_1k", True),
         use_residual=cfg.get("use_residual", True),
         head_type=cfg.get("head_type", "proxy"),
