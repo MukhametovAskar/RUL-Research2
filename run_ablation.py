@@ -47,7 +47,7 @@ def resolve_seeds(seed_args: List[str]) -> List[int]:
 
 def print_ablation_registry() -> None:
     print("\n" + "=" * 90)
-    print("ABLATION STUDY EXPERIMENTS REGISTRY (00 - 07):")
+    print("ABLATION STUDY EXPERIMENTS REGISTRY (00 - 08):")
     print("=" * 90)
     for name, info in ABLATION_GRID.items():
         print(f"  [{name}] ({info['block']})")
@@ -237,7 +237,7 @@ def parse_args() -> argparse.Namespace:
         "--list",
         action="store_true",
         default=False,
-        help="List all available ablation experiments (00 - 07) and exit.",
+        help="List all available ablation experiments (00 - 08) and exit.",
     )
     return parser.parse_args()
 

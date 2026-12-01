@@ -143,7 +143,7 @@ Trained with standard batch MSE loss: $\mathcal{L}_{\text{MSE}} = \frac{1}{B} \s
                            [FD001, FD002, FD003, FD004]
                                       │
                         Calculate Official Test Metrics:
-                    RMSE, NASA S-Score, Zone Breakdown, SMART PCCs
+                    RMSE, NASA S-Score, Zone-Wise Breakdown
 ========================================================================================
 ```
 
@@ -168,9 +168,6 @@ Each configuration is retrained from scratch on 100% of the training trajectorie
    - **Danger Zone:** $y \in [20, 50)$ cycles (Developing failure).
    - **Transition Zone:** $y \in [50, 100)$ cycles (Early degradation).
    - **Normal Zone:** $y \in [100, 150)$ cycles (Healthy cruising).
-4. **SMART Latent Isometry Correlation:**
-   - $\text{PCC}_{\text{Phys}}$: Pearson correlation between latent distance along the proxy trajectory and physical degradation index.
-   - $\text{PCC}_{\text{RUL}}$: Monotonic alignment between ordered proxy activations and true remaining lifespan.
 
 ---
 
@@ -221,19 +218,19 @@ Derived from the complete 180-run validation phase across all 5 seeds (`42, 43, 
 | `07_wo_regime_normalization` | w/o Regime Norm ($k=1$) | 11.09 ± 0.23 | 165.48 ± 10.08 | 22.68 ± 1.83 | 5915.53 ± 2900.23 | 11.82 ± 0.38 | 346.13 ± 49.15 | 27.11 ± 1.35 | 17556.65 ± 11532.99 | 18.18 ± 0.95 | 5995.95 ± 3623.11 | **+5.83** |
 | `08_mlp_head_standard_mse` | Deep MLP Head ($1/B$) | 11.35 ± 0.54 | 192.11 ± 17.32 | 13.99 ± 1.15 | 878.34 ± 156.39 | 11.29 ± 0.52 | 282.74 ± 34.36 | 15.55 ± 1.04 | 1170.69 ± 183.75 | 13.04 ± 0.81 | 630.97 ± 97.95 | **+0.70** |
 
-### 8.2 Sub-Zone RMSE Decomposition & Latent Manifold Metrics
+### 8.2 Zone-Wise RMSE Decomposition (Macro Average across 5 Seeds)
 
-| Experiment | Critical Zone $[0, 20)$ | Danger Zone $[20, 50)$ | Transition Zone $[50, 100)$ | Normal Zone $[100, 150)$ | $\text{Median PCC}_{\text{Phys}}$ | $\text{Median PCC}_{\text{RUL}}$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`00_full_model`** | **2.92 ± 0.26** | **5.13 ± 0.26** | **15.67 ± 0.38** | **13.15 ± 0.79** | **0.784** | **0.901** |
-| `01_linear_head_standard_mse` | 3.05 ± 0.29 | 5.34 ± 0.33 | 17.40 ± 0.61 | 12.85 ± 1.50 | 0.718 | 0.659 |
-| `02_linear_head_balanced_mse_1k` | 2.86 ± 0.30 | 5.37 ± 0.31 | 15.69 ± 0.44 | 14.78 ± 1.75 | 0.711 | 0.643 |
-| `03_wo_ldl_kl_loss` | 4.72 ± 4.09 | 5.99 ± 1.72 | 15.78 ± 0.91 | 14.25 ± 2.16 | 0.715 | 0.863 |
-| `04_wo_proxy_1k_aggregation` | 3.08 ± 0.24 | 5.08 ± 0.23 | 17.04 ± 0.54 | 11.99 ± 0.72 | 0.782 | 0.903 |
-| `05_wo_residual_proxy_head` | 2.89 ± 0.21 | 5.01 ± 0.26 | 15.68 ± 0.73 | 13.45 ± 0.62 | 0.782 | 0.900 |
-| `06_wo_cosine_gram_regularizer` | 2.90 ± 0.21 | 4.98 ± 0.26 | 15.79 ± 0.43 | 13.82 ± 0.83 | 0.782 | 0.901 |
-| `07_wo_regime_normalization` | 7.61 ± 0.95 | 12.00 ± 0.98 | 18.40 ± 0.89 | 21.43 ± 1.69 | 0.407 | 0.823 |
-| `08_mlp_head_standard_mse` | 3.14 ± 0.40 | 5.27 ± 0.22 | 16.66 ± 0.63 | 13.47 ± 1.64 | 0.749 | 0.700 |
+| Experiment | Critical Zone $[0, 20)$ | Danger Zone $[20, 50)$ | Transition Zone $[50, 100)$ | Normal Zone $[100, 150)$ |
+| :--- | :---: | :---: | :---: | :---: |
+| **`00_full_model`** | **2.92 ± 0.26** | **5.13 ± 0.26** | **15.67 ± 0.38** | **13.15 ± 0.79** |
+| `01_linear_head_standard_mse` | 3.05 ± 0.29 | 5.34 ± 0.33 | 17.40 ± 0.61 | 12.85 ± 1.50 |
+| `02_linear_head_balanced_mse_1k` | 2.86 ± 0.30 | 5.37 ± 0.31 | 15.69 ± 0.44 | 14.78 ± 1.75 |
+| `03_wo_ldl_kl_loss` | 4.72 ± 4.09 | 5.99 ± 1.72 | 15.78 ± 0.91 | 14.25 ± 2.16 |
+| `04_wo_proxy_1k_aggregation` | 3.08 ± 0.24 | 5.08 ± 0.23 | 17.04 ± 0.54 | 11.99 ± 0.72 |
+| `05_wo_residual_proxy_head` | 2.89 ± 0.21 | 5.01 ± 0.26 | 15.68 ± 0.73 | 13.45 ± 0.62 |
+| `06_wo_cosine_gram_regularizer` | 2.90 ± 0.21 | 4.98 ± 0.26 | 15.79 ± 0.43 | 13.82 ± 0.83 |
+| `07_wo_regime_normalization` | 7.61 ± 0.95 | 12.00 ± 0.98 | 18.40 ± 0.89 | 21.43 ± 1.69 |
+| `08_mlp_head_standard_mse` | 3.14 ± 0.40 | 5.27 ± 0.22 | 16.66 ± 0.63 | 13.47 ± 1.64 |
 
 ---
 
@@ -243,7 +240,6 @@ Derived from the complete 180-run validation phase across all 5 seeds (`42, 43, 
    - Directly comparing `00_full_model` against `08_mlp_head_standard_mse` provides conclusive empirical evidence: the Deep MLP regressor trails significantly, yielding a **$+0.70$** higher Macro RMSE ($13.04 \pm 0.81$ vs $12.34 \pm 0.35$) and increasing the penalty Macro $S$-score by **$+28.9\%$** ($630.97 \pm 97.95$ vs $489.67 \pm 29.91$).
    - The gap widens dramatically on multi-regime engines: on FD002 ($13.99$ vs $12.82$ RMSE; $878.34$ vs $628.52$ $S$-score) and FD004 ($15.55$ vs $13.63$ RMSE; $1170.69$ vs $818.55$ $S$-score), while on FD001 our proxy head also outperforms the MLP ($11.09$ vs $11.35$ RMSE; $165.48$ vs $192.11$ $S$-score).
    - In the critical end-of-life zone $[0, 20)$, the proposed proxy approach achieves **$2.92 \pm 0.26$ RMSE** compared to **$3.14 \pm 0.40$ RMSE** for the MLP head, reducing high-stakes late predictions.
-   - Furthermore, the latent alignment metric $\text{PCC}_{\text{RUL}}$ drops from **$0.901$** (Ours) down to **$0.700$** (MLP), demonstrating that continuous deep regression suffers from manifold distortion and non-monotonic embedding representations.
 
 2. **Every Architectural Component Contributes Positively ($\Delta\text{RMSE} > 0$ Across All Ablations):**
    - **Cosine Gram Regularization (`00` vs. `06`):** Disabling $\mathcal{L}_{\text{order}}$ degrades Macro RMSE by **$+0.31$** ($12.66$ vs $12.34$) and Macro $S$-score from $489.67$ to $538.12$ (most notably hurting multi-regime FD002: $13.45$ vs $12.82$ RMSE, $727.13$ vs $628.52$ $S$-score).

@@ -247,8 +247,6 @@ def generate_all_reports(
         "RMSE_20_50",
         "RMSE_50_100",
         "RMSE_100_150",
-        "Median_PCC_Phys",
-        "Median_PCC_RUL",
         "elapsed_sec",
         "timestamp",
     ]
@@ -348,8 +346,6 @@ def generate_all_reports(
             z20_50 = [float(r["RMSE_20_50"]) for r in runs_ds if r.get("RMSE_20_50") is not None]
             z50_100 = [float(r["RMSE_50_100"]) for r in runs_ds if r.get("RMSE_50_100") is not None]
             z100_150 = [float(r["RMSE_100_150"]) for r in runs_ds if r.get("RMSE_100_150") is not None]
-            pcc_phys = [float(r["Median_PCC_Phys"]) for r in runs_ds if r.get("Median_PCC_Phys") is not None]
-            pcc_rul = [float(r["Median_PCC_RUL"]) for r in runs_ds if r.get("Median_PCC_RUL") is not None]
 
             rmse_m, rmse_s = _mean_std(rmses)
             score_m, score_s = _mean_std(scores)
@@ -371,8 +367,6 @@ def generate_all_reports(
                 "z20_50": _mean_std(z20_50),
                 "z50_100": _mean_std(z50_100),
                 "z100_150": _mean_std(z100_150),
-                "pcc_phys": _mean_std(pcc_phys),
-                "pcc_rul": _mean_std(pcc_rul),
             }
 
         agg_stats[exp_name]["macro_rmse"] = (
@@ -458,10 +452,10 @@ def generate_all_reports(
     summary_lines.extend(
         [
             "",
-            "## 2. Zone-wise RMSE Decomposition and Latent Isometry Metrics (SMART PCCs, Macro Avg)",
+            "## 2. Zone-wise RMSE Decomposition (Macro Avg)",
             "",
-            "| Experiment | Critical `RMSE [0-20)` | Danger `RMSE [20-50)` | Transition `RMSE [50-100)` | Normal `RMSE [100-150)` | `Median_PCC_Phys` | `Median_PCC_RUL` |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Experiment | Critical `RMSE [0-20)` | Danger `RMSE [20-50)` | Transition `RMSE [50-100)` | Normal `RMSE [100-150)` |",
+            "| :--- | :---: | :---: | :---: | :---: |",
         ]
     )
 
@@ -471,7 +465,6 @@ def generate_all_reports(
         z20_m, z20_s = [], []
         z50_m, z50_s = [], []
         z100_m, z100_s = [], []
-        pphys_list, prul_list = [], []
         for ds in DATASETS:
             d_st = st["datasets"][ds]
             if d_st["z0_20"][0] is not None:
@@ -486,20 +479,13 @@ def generate_all_reports(
             if d_st["z100_150"][0] is not None:
                 z100_m.append(d_st["z100_150"][0])
                 z100_s.append(d_st["z100_150"][1] or 0.0)
-            if d_st["pcc_phys"][0] is not None:
-                pphys_list.append(d_st["pcc_phys"][0])
-            if d_st["pcc_rul"][0] is not None:
-                prul_list.append(d_st["pcc_rul"][0])
 
         def _fmt_zone(m_lst: List[float], s_lst: List[float]) -> str:
             return f"{float(np.mean(m_lst)):.2f} ± {float(np.mean(s_lst)):.2f}" if m_lst else "—"
 
-        def _fmt_avg(lst: List[float], dec: int = 3) -> str:
-            return f"{float(np.mean(lst)):.{dec}f}" if lst else "—"
-
         summary_lines.append(
             f"| `{exp_name}` | {_fmt_zone(z0_m, z0_s)} | {_fmt_zone(z20_m, z20_s)} | {_fmt_zone(z50_m, z50_s)} | "
-            f"{_fmt_zone(z100_m, z100_s)} | {_fmt_avg(pphys_list, 3)} | {_fmt_avg(prul_list, 3)} |"
+            f"{_fmt_zone(z100_m, z100_s)} |"
         )
 
     summary_md_path = os.path.join(out_dir, "ablation_summary.md")
